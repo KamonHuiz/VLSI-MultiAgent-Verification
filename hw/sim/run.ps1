@@ -1,10 +1,13 @@
 # -----------------------------------------------------------------------------
-# run.ps1 - Windows convenience wrapper for the QuestaSim smoke test.
+# run.ps1 - Windows convenience wrapper for the QuestaSim RTL compile check.
 #
 # Resolves the QuestaSim `bin` directory in this order:
 #   1. $env:QUESTA_HOME  (set this in your environment or .env)
 #   2. `vsim` already on PATH
 #   3. the known local install C:\questasim64_10.2c\win64
+#
+# Runs run.do (compile + elaborate the AXI4 slave RTL). No testbench yet — GUI
+# waveform viewing returns in the verification phase once a TB exists.
 #
 # Usage (from anywhere):
 #     powershell -ExecutionPolicy Bypass -File hw\sim\run.ps1
@@ -39,6 +42,7 @@ Write-Host "LM_LICENSE_FILE  : $env:LM_LICENSE_FILE" -ForegroundColor Cyan
 
 Push-Location $PSScriptRoot
 try {
+    # Batch: compile + elaborate the RTL, report any errors on the console.
     & (Join-Path $vsimDir "vsim.exe") -c -do run.do
     $code = $LASTEXITCODE
 } finally {

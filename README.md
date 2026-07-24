@@ -31,9 +31,9 @@ See [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md) for the full architectu
 │   ├── rag/                 # structure-aware spec ingestion + hybrid retrieval
 │   ├── orchestrator/        # LangGraph state graph wiring the agents together
 │   └── knowledge_base/      # versioned per-protocol knowledge store
-├── hw/                      # hardware / RTL verification (QuestaSim smoke test)
-│   ├── rtl/johnson_counter.sv
-│   ├── tb/johnson_counter_tb.sv     # self-checking TB with SVA assertions
+├── hw/                      # hardware RTL + verification
+│   ├── rtl/axi4_slave/      # AXI4 memory-mapped slave (see RTL_CONTEXT.md)
+│   ├── tb/                  # testbenches (none yet — verification phase)
 │   └── sim/                 # run.do, run.ps1 (Windows), Makefile (Linux/WSL)
 ├── data/
 │   └── specs/               # spec PDFs (git-ignored — IP sensitive)
@@ -79,11 +79,16 @@ git-ignored; never commit real keys.
 
 ---
 
-## Quick start — QuestaSim smoke test
+## Quick start — RTL compile check
 
-A tiny **Johnson (twisted-ring) counter** with a **self-checking SystemVerilog
-testbench** (golden reference model + SVA assertions) is included to verify the
-simulator flow end-to-end.
+The current hardware target is an **AXI4 full memory-mapped slave**
+(`hw/rtl/axi4_slave/`) — bursts (INCR/WRAP/FIXED), narrow transfers, WSTRB,
+skid buffers, SLVERR on out-of-range access. Design rationale, module
+descriptions, and scope are documented in
+[hw/rtl/axi4_slave/RTL_CONTEXT.md](hw/rtl/axi4_slave/RTL_CONTEXT.md).
+
+There is no testbench yet (that's the next phase), so the sim scripts run a
+**compile + elaborate** smoke test only.
 
 **Windows (PowerShell):**
 
@@ -95,15 +100,11 @@ powershell -ExecutionPolicy Bypass -File hw\sim\run.ps1
 **Linux / WSL (with `vsim` on PATH):**
 
 ```bash
-cd hw/sim && make sim
+cd hw/sim && make lint
 ```
 
-Expected output:
-
-```
-# Johnson counter TB finished: 30 checks, 0 errors
-# RESULT: PASS
-```
+Expected: all 7 RTL files compile and `axi4_slave_top` elaborates with no
+errors.
 
 If you see `Unable to checkout a license`, set the FlexLM license variable
 (`LM_LICENSE_FILE`) — see [.env.example](.env.example). `run.ps1` auto-detects a
