@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Virtual environments / uv
+.venv/
+venv/
+# NOTE: uv.lock IS committed on purpose (reproducible installs).
+
+# ---------------------------------------------------------------------------
+# Secrets & local config
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# ---------------------------------------------------------------------------
+# Data, models, generated artifacts (large / regenerable / possibly sensitive)
+# ---------------------------------------------------------------------------
+# Spec PDFs are IP-sensitive — keep them out of git. See data/specs/README.md.
+data/specs/*
+!data/specs/.gitkeep
+!data/specs/README.md
+data/vector_store/
+data/knowledge_base/
+# Generated verification plans (keep the folder, not the outputs)
+plans/*
+!plans/.gitkeep
+
+# ---------------------------------------------------------------------------
+# QuestaSim / ModelSim simulation artifacts
+# ---------------------------------------------------------------------------
+work/
+transcript
+transcript.*
+vsim.wlf
+*.wlf
+*.vcd
+vish_stacktrace.vstf
+modelsim.ini
+*.mti
+*.log
+covhtmlreport/
+*.ucdb
+
+# ---------------------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
