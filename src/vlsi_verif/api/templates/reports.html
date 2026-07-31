@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Reports — NanoChip v1.2{% endblock %}
+{% block nav_reports %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>📄 Verification Reports</h2>
+    {% if reports %}
+    <table>
+        <thead>
+            <tr>
+                <th>DUT</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in reports %}
+            <tr>
+                <td>
+                    <a href="/ui/report/{{ r.filename }}" style="color:var(--accent);text-decoration:none;font-weight:600">
+                        {{ r.dut or 'unknown' }}
+                    </a>
+                </td>
+                <td>
+                    {% if r.status == 'PASS' %}
+                        <span class="badge badge-pass">✅ PASS</span>
+                    {% elif r.status == 'FAIL' %}
+                        <span class="badge badge-fail">❌ FAIL</span>
+                    {% else %}
+                        <span class="badge">{{ r.status }}</span>
+                    {% endif %}
+                </td>
+                <td style="color: var(--text-dim)">{{ r.timestamp[:19] if r.timestamp else '' }}</td>
+                <td>
+                    <a href="/ui/report/{{ r.filename }}" class="btn btn-secondary" style="padding:4px 10px;font-size:0.75rem">📄 View</a>
+                    <a href="/api/reports/{{ r.filename }}" class="btn btn-secondary" style="padding:4px 10px;font-size:0.75rem">JSON</a>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: var(--text-dim)">No reports yet. Run a verification pipeline to generate reports.</p>
+    {% endif %}
+</div>
+{% endblock %}

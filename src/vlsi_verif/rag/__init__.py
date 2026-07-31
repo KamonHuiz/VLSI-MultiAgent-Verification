@@ -1,12 +1,17 @@
-"""RAG pipeline for reading long, table-heavy hardware specs.
+"""RAG pipeline for protocol spec analysis.
 
-Not default chunking — specs (AXI, PCIe, DDR, ...) need:
-    - structure-aware chunking (keep signal tables / timing diagrams intact)
-    - table & register-map extraction into structured data
-    - hierarchical retrieval (section first, then detail chunk)
-    - hybrid search (keyword for signal names/error codes + semantic)
+4-step ingestion pipeline:
+    Step 1: structure_parser  — TOC + layout classification
+    Step 2: table_extractor   — Tables → PostgreSQL
+    Step 3: section_chunker   — Parent/child chunks → ChromaDB
+    Step 4: vision_extractor  — Waveform images → text → ChromaDB
 
-Implementations live on the ``features/rag`` branch. See ``ingest`` / ``retrieve``.
+Retrieval:
+    - Parent-child expansion (child match → full parent context)
+    - Hybrid semantic + keyword search
 """
 
-__all__: list[str] = []
+from .ingest import ingest_spec
+from .retrieve import retrieve, retrieve_for_signal
+
+__all__ = ["ingest_spec", "retrieve", "retrieve_for_signal"]

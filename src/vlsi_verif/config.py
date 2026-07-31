@@ -30,9 +30,12 @@ class Settings(BaseSettings):
     anthropic_api_key: str | None = Field(default=None, alias="ANTHROPIC_API_KEY")
     openai_api_key: str | None = Field(default=None, alias="OPENAI_API_KEY")
 
-    # --- Models -------------------------------------------------------------
-    # Planning / orchestration uses the most capable model; cheap sub-tasks
-    # (routing, short extraction) can drop to a smaller one. Override in .env.
+    # --- Gemini (NanoChip v1.2 primary LLM) ---------------------------------
+    gemini_api_key: str | None = Field(default=None, alias="GEMINI_API_KEY")
+    gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
+    gemini_pro_model: str = Field(default="gemini-2.5-pro", alias="GEMINI_PRO_MODEL")
+
+    # --- Models (legacy + fallback) -----------------------------------------
     planner_model: str = Field(default="claude-opus-4-8", alias="PLANNER_MODEL")
     fast_model: str = Field(default="claude-haiku-4-5", alias="FAST_MODEL")
     embedding_model: str = Field(
@@ -47,6 +50,26 @@ class Settings(BaseSettings):
     )
     langchain_endpoint: str = Field(
         default="https://api.smith.langchain.com", alias="LANGCHAIN_ENDPOINT"
+    )
+
+    # --- PostgreSQL (signal definitions & baseline specs) -------------------
+    postgres_dsn: str = Field(
+        default="postgresql://localhost:5432/nanochip", alias="POSTGRES_DSN"
+    )
+
+    # --- Simulation: Icarus Verilog (NanoChip v1.2 sandbox) -----------------
+    iverilog_bin: str = Field(default="iverilog", alias="IVERILOG_BIN")
+    vvp_bin: str = Field(default="vvp", alias="VVP_BIN")
+    sim_work_dir: Path = Field(
+        default=PROJECT_ROOT / "hw" / "sim" / "work", alias="SIM_WORK_DIR"
+    )
+
+    # --- Simulation: QuestaSim (legacy, kept for existing scripts) ----------
+    questa_home: Path | None = Field(default=None, alias="QUESTA_HOME")
+
+    # --- Pipeline settings --------------------------------------------------
+    max_self_correction_retries: int = Field(
+        default=3, alias="MAX_SELF_CORRECTION_RETRIES"
     )
 
     # --- Paths --------------------------------------------------------------
@@ -64,3 +87,4 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return a cached ``Settings`` instance (read the environment once)."""
     return Settings()
+

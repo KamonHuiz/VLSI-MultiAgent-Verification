@@ -1,17 +1,29 @@
-"""Project Knowledge Base — store & reuse successful projects.
+"""Project Knowledge Base — versioned protocol store + few-shot memory.
 
-Each signed-off project becomes a reusable, versioned asset: the approved plan,
-distilled protocol knowledge (signals, transaction/timing rules, known corner
-cases), the testcase list & coverage model, and debug lessons.
+Storage backends:
+    - **PostgreSQL** — structured signal tables, baseline metadata
+    - **ChromaDB**   — vectorised protocol rules + golden testcase memory
 
-A new project derived from a known protocol loads the baseline, diffs the new
-spec against it, processes only the delta, and merges into a new version
-(e.g. ``AXI-Base`` -> ``AXI-NanoChip-v1``) rather than re-ingesting from scratch.
-
-Combines a vector store (semantic retrieval) with a structured store
-(JSON/graph — signal lists, rules, version metadata) for precise version diffs.
-
-Implementation lands on ``features/knowledge-base``.
+All operations gracefully degrade if a backend is unavailable.
 """
 
-__all__: list[str] = []
+from .store import (
+    load_baseline,
+    save_baseline,
+    merge_delta,
+    commit_golden,
+    find_similar_golden,
+)
+from .postgres import PostgresSignalStore
+from .chromadb_store import ChromaRuleStore, ChromaGoldenStore
+
+__all__ = [
+    "load_baseline",
+    "save_baseline",
+    "merge_delta",
+    "commit_golden",
+    "find_similar_golden",
+    "PostgresSignalStore",
+    "ChromaRuleStore",
+    "ChromaGoldenStore",
+]

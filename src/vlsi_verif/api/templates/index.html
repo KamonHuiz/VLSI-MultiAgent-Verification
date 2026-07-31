@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — NanoChip v1.2{% endblock %}
+{% block nav_index %}active{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>🚀 Start Verification</h2>
+    <form hx-post="/api/verify"
+          hx-target="#result"
+          hx-swap="innerHTML"
+          hx-ext="json-enc"
+          onsubmit="handleSubmit(event)">
+        <label for="rtl_paths">RTL Files (comma-separated paths or directories)</label>
+        <input type="text" id="rtl_paths" name="rtl_paths"
+               value="hw/rtl/axi4_slave/"
+               placeholder="hw/rtl/axi4_slave/axi4_slave_top.sv">
+
+        <label for="protocol">Protocol</label>
+        <select id="protocol" name="protocol">
+            <option value="AXI4" selected>AXI4</option>
+            <option value="AHB">AHB</option>
+            <option value="APB">APB</option>
+        </select>
+
+        <label for="spec_path">Spec PDF (optional — auto-discovers)</label>
+        <input type="text" id="spec_path" name="spec_path"
+               placeholder="hw/specs/IHI0022C.pdf">
+
+        <label for="module_description">Module Description (optional)</label>
+        <textarea id="module_description" name="module_description" rows="2"
+                  placeholder="AXI4 memory-mapped slave with configurable depth"></textarea>
+
+        <button type="submit">▶ Run Verification Pipeline</button>
+    </form>
+</div>
+
+<div id="result"></div>
+
+<script>
+function handleSubmit(event) {
+    event.preventDefault();
+    const form = event.target;
+    const rtl = form.querySelector('#rtl_paths').value;
+    const protocol = form.querySelector('#protocol').value;
+    const spec = form.querySelector('#spec_path').value;
+    const desc = form.querySelector('#module_description').value;
+
+    const body = {
+        rtl_paths: rtl.split(',').map(s => s.trim()).filter(Boolean),
+        protocol: protocol,
+        spec_path: spec,
+        module_description: desc,
+        auto_approve: true,
+    };
+
+    fetch('/api/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    })
+    .then(r => r.json())
+    .then(data => {
+        window.location.href = '/ui/job/' + data.job_id;
+    })
+    .catch(err => {
+        document.getElementById('result').innerHTML =
+            '<div class="card" style="border-color:var(--red)">Error: ' + err + '</div>';
+    });
+}
+</script>
+{% endblock %}

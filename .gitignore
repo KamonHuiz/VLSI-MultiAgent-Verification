@@ -37,6 +37,13 @@ data/knowledge_base/
 # Generated verification plans (keep the folder, not the outputs)
 plans/*
 !plans/.gitkeep
+# HW specs (IP-sensitive PDFs — too large for git)
+hw/specs/*.pdf
+# Generated reports (keep folder, not outputs)
+reports/*
+!reports/.gitkeep
+# Simulation build artifacts
+reports/sim_builds/
 
 # ---------------------------------------------------------------------------
 # QuestaSim / ModelSim simulation artifacts

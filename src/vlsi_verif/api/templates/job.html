@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Job {{ job_id }} — NanoChip v1.2{% endblock %}
+
+{% block content %}
+<div class="card" id="job-status"
+     hx-get="/api/jobs/{{ job_id }}"
+     hx-trigger="load, every 2s"
+     hx-target="#job-data"
+     hx-swap="innerHTML">
+    <h2>📊 Job: {{ job_id }}</h2>
+    <div id="job-data">
+        <p style="color: var(--text-dim)">Loading...</p>
+    </div>
+</div>
+
+<script>
+document.body.addEventListener('htmx:afterSwap', function(event) {
+    if (event.detail.target.id !== 'job-data') return;
+
+    try {
+        const data = JSON.parse(event.detail.xhr.responseText);
+        const nodes = [
+            'ingest', 'rtl_comprehend', 'check_baseline',
+            'spec_full', 'spec_delta', 'merge_specs',
+            'cross_reference', 'planning', 'package_plan', 'hitl_gate',
+            'execute', 'simulate', 'evaluate',
+            'quality_gate', 'knowledge_commit', 'report',
+        ];
+        const labels = {
+            'ingest': '📥 Ingestion',
+            'rtl_comprehend': '🔬 RTL Comprehension',
+            'check_baseline': '🔍 Baseline Check',
+            'spec_full': '📋 Full Spec',
+            'spec_delta': '📋 Delta Spec',
+            'merge_specs': '🔀 Merge',
+            'cross_reference': '🔗 Cross-Reference',
+            'planning': '📝 Planning',
+            'package_plan': '📦 Package',
+            'hitl_gate': '👤 HITL Gate',
+            'execute': '⚙️ Test Gen',
+            'simulate': '🚀 Simulation',
+            'evaluate': '📊 Evaluation',
+            'quality_gate': '🏅 Quality Gate',
+            'knowledge_commit': '💾 KB Commit',
+            'report': '📄 Report',
+        };
+
+        let statusBadge = '';
+        if (data.status === 'completed') statusBadge = '<span class="badge badge-pass">COMPLETED</span>';
+        else if (data.status === 'failed') statusBadge = '<span class="badge badge-fail">FAILED</span>';
+        else if (data.status === 'running') statusBadge = '<span class="badge badge-running">RUNNING</span>';
+        else statusBadge = '<span class="badge" style="background:var(--bg-input)">QUEUED</span>';
+
+        let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">';
+        html += '<span>Status: ' + statusBadge + '</span>';
+        html += '<span style="color:var(--text-dim)">' + data.progress_pct.toFixed(0) + '%</span>';
+        html += '</div>';
+
+        html += '<div class="progress-bar"><div class="progress-fill" style="width:' + data.progress_pct + '%"></div></div>';
+        html += '<ul class="node-list" style="margin-top:16px">';
+
+        for (const node of nodes) {
+            let cls = 'node-pending';
+            let icon = '⬜';
+            if (data.completed_nodes.includes(node)) { cls = 'node-done'; icon = '✅'; }
+            else if (node === data.current_node) { cls = 'node-active'; icon = '🔄'; }
+            html += '<li class="' + cls + '">' + icon + ' ' + (labels[node] || node) + '</li>';
+        }
+        html += '</ul>';
+
+        if (data.error) {
+            html += '<div style="margin-top:16px;padding:12px;background:#5a1e1e;border-radius:8px;color:var(--red)">';
+            html += '❌ Error: ' + data.error + '</div>';
+        }
+
+        if (data.status === 'completed' && data.result) {
+            html += '<div style="margin-top:16px">';
+            html += '<a href="/ui/reports" class="btn">📄 View Reports</a>';
+            html += '</div>';
+
+            // Stop polling
+            document.getElementById('job-status').removeAttribute('hx-trigger');
+        }
+
+        if (data.status === 'failed') {
+            document.getElementById('job-status').removeAttribute('hx-trigger');
+        }
+
+        event.detail.target.innerHTML = html;
+    } catch(e) {
+        // Keep raw JSON display
+    }
+});
+</script>
+{% endblock %}

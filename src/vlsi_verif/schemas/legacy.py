@@ -1,7 +1,12 @@
-"""Shared data models — most importantly the Verification Plan package.
+"""Legacy planning-era data models (pre-v1.2).
 
-The Verification Plan is the system's core deliverable: a structured, reviewable
-artifact that a human engineer approves and Claude Code then implements.
+Kept for backward compatibility — existing code that imports
+``Priority``, ``Testcase``, ``VerificationPlan``, etc. from
+``vlsi_verif.schemas`` continues to work.
+
+.. deprecated:: 1.2.0
+    New code should use the domain-specific models in ``vlsi_verif.schemas.planning``,
+    ``vlsi_verif.schemas.rtl``, etc.
 """
 
 from __future__ import annotations
