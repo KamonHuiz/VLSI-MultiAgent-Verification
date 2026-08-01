@@ -28,12 +28,39 @@ def classify_error(console_output: str) -> str | None:
 
     Returns:
         Error type string, or None if no error detected.
+
+    Error types (priority order):
+        - python_syntax: SyntaxError, IndentationError
+        - interface_mismatch: AttributeError for missing DUT pins
+        - cocotb_error: Cocotb API misuse, signal access errors
+        - rtl_compile: iverilog compilation failure
+        - runtime: Generic runtime exceptions
     """
     output_lower = console_output.lower()
 
     # Python syntax errors (highest priority — easiest to fix)
     if re.search(r"syntaxerror|indentationerror|tablerror", output_lower):
         return "python_syntax"
+
+    # Interface mismatch: test tried to access a DUT pin that doesn't exist
+    # This is NOT fixable by rewriting test code — the hardware pin is missing.
+    if re.search(
+        r"attributeerror.*has no attribute|attributeerror.*no member named|"
+        r"attributeerror.*object has no attribute|no attribute.*dut",
+        output_lower,
+    ):
+        # Extract the missing attribute name for reporting
+        match = re.search(
+            r"attributeerror.*no attribute ['\"]?(\w+)['\"]?",
+            output_lower,
+        )
+        if match:
+            missing_pin = match.group(1)
+            # Verify it's a signal-like name (not a Python method)
+            if not missing_pin.startswith("_") and missing_pin not in (
+                "value", "start", "stop", "send", "log",
+            ):
+                return "interface_mismatch"
 
     # Cocotb-specific errors
     if re.search(
@@ -94,6 +121,13 @@ _CORRECTION_HINTS = {
         "issue. Fix indentation, brackets, quotes, or async/await keywords. "
         "Do NOT change test logic, just fix the syntax."
     ),
+    "interface_mismatch": (
+        "INTERFACE MISMATCH — ABORT. The test code references DUT pins that "
+        "do NOT physically exist on the RTL design. This is a hardware "
+        "topology issue, NOT a code bug. The verification plan contains "
+        "test cases targeting signals absent from the DUT. Retry is USELESS "
+        "— the test must be rewritten to only access existing pins."
+    ),
     "cocotb_error": (
         "COCOTB ERROR detected. The test code has incorrect signal names or "
         "API usage. Check: (1) signal names match DUT ports exactly "
@@ -149,9 +183,12 @@ def build_correction_hint(error_type: str | None, console_output: str) -> str:
 def is_retryable(error_type: str | None) -> bool:
     """Determine if an error type is fixable by self-correction.
 
-    RTL compile errors cannot be fixed by modifying test code.
+    NOT retryable:
+        - rtl_compile: RTL has syntax errors, test code can't fix that.
+        - interface_mismatch: Test references non-existent DUT pins.
+          Rewriting Python won't create hardware pins.
     """
-    if error_type == "rtl_compile":
+    if error_type in ("rtl_compile", "interface_mismatch"):
         return False
     return True
 

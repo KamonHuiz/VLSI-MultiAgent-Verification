@@ -159,6 +159,35 @@ def render_markdown(report: VerificationReport) -> str:
         lines.append(f"- Error types encountered: {', '.join(report.simulation.error_types)}")
     lines.append("")
 
+    # Simulation Error Log — dump actual stderr for failed tests
+    if hasattr(report, 'simulation_error_log') and report.simulation_error_log:
+        lines.append("## Simulation Error Log")
+        lines.append("")
+        for entry in report.simulation_error_log:
+            error_type = entry.get("error_type", "unknown")
+            snippet = entry.get("stderr_snippet", "")
+            test_name = entry.get("test_name", "")
+            lines.append(f"### {error_type.upper()}" + (f" — {test_name}" if test_name else ""))
+            lines.append("")
+            if error_type == "interface_mismatch":
+                missing = entry.get("missing_pin", "")
+                lines.append(f"**Root Cause**: Test tried to access pin `{missing}` which does NOT exist on the DUT.")
+                lines.append("**Action**: Retry aborted — hardware topology mismatch cannot be fixed by code changes.")
+                lines.append("")
+            if snippet:
+                lines.append("```")
+                lines.append(snippet[:500])
+                lines.append("```")
+                lines.append("")
+
+    # Protocol Warnings
+    if hasattr(report, 'warnings') and report.warnings:
+        lines.append("## ⚠️ Warnings")
+        lines.append("")
+        for w in report.warnings:
+            lines.append(f"- {w}")
+        lines.append("")
+
     # Golden Testcases
     if report.golden_testcases:
         lines.append("## Golden Testcases")
@@ -271,6 +300,42 @@ class ReportGeneratorAgent(BaseAgent):
             if r.get("error_type")
         ))
 
+        # Build simulation error log for verbose reporting
+        sim_error_log: list[dict[str, Any]] = []
+        for r in sim_results:
+            if r.get("status") != "PASS" and r.get("console_output"):
+                console = r.get("console_output", "")
+                error_type = r.get("error_type", "unknown")
+
+                # Extract missing pin name for interface_mismatch
+                missing_pin = ""
+                if error_type == "interface_mismatch":
+                    import re
+                    match = re.search(
+                        r"AttributeError.*no attribute ['\"]?(\w+)['\"]?",
+                        console, re.IGNORECASE,
+                    )
+                    if match:
+                        missing_pin = match.group(1)
+
+                # Extract stderr snippet (last 500 chars of error output)
+                stderr_lines = [
+                    line for line in console.split("\n")
+                    if any(kw in line.lower() for kw in (
+                        "error", "traceback", "assert", "fail", "attribute",
+                    ))
+                ][:10]
+
+                sim_error_log.append({
+                    "test_name": r.get("test_name", ""),
+                    "error_type": error_type,
+                    "missing_pin": missing_pin,
+                    "stderr_snippet": "\n".join(stderr_lines),
+                })
+
+        # Collect warnings from planning agent
+        plan_warnings = plan.get("warnings", [])
+
         # Total simulation duration
         sim_duration = sum(
             r.get("duration_seconds", 0.0) for r in sim_results
@@ -321,6 +386,8 @@ class ReportGeneratorAgent(BaseAgent):
             ),
             golden_testcases=golden_summaries,
             requirement_checklist=checklist,
+            simulation_error_log=sim_error_log,
+            warnings=plan_warnings,
             pipeline_duration_seconds=round(duration, 3),
             overall_status=overall,
         )

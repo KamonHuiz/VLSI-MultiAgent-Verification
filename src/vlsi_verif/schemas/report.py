@@ -89,5 +89,7 @@ class VerificationReport(BaseModel):
     simulation: SimulationSummary = Field(default_factory=SimulationSummary)
     golden_testcases: list[GoldenSummary] = Field(default_factory=list)
     requirement_checklist: list[str] = Field(default_factory=list)
+    simulation_error_log: list[dict[str, Any]] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
     pipeline_duration_seconds: float = 0.0
     overall_status: str = "UNKNOWN"  # PASS, FAIL, ERROR
